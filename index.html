@@ -1,94 +1,938 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Premiere Remover</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Premiere Remover - AI background removal.">
+<title>Premiere Remover</title>
+
 <style>
-:root{--bg:#171a20;--surface:#20242c;--surface2:#252a33;--text:#e9edf3;--muted:#9ba5b3;--line:#343b47;--accent:#5e9bd3;--accent-hover:#78b0e5}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
-header{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:#191c22}
-.logo{font-size:19px;font-weight:750;letter-spacing:-.4px}.logo span{color:var(--accent)}nav{display:flex;gap:22px;align-items:center}nav a{font-size:13px;color:var(--muted);text-decoration:none}nav a:hover{color:var(--text)}
-main{max-width:850px;margin:0 auto;padding:72px 22px 60px}.intro{text-align:center;margin-bottom:34px}.intro h1{font-size:34px;letter-spacing:-1px;margin:0 0 12px;font-weight:720}.intro p{font-size:15px;color:var(--muted);margin:0}
-.tool{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:22px}.drop{min-height:245px;border:1px dashed #4b5666;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:#1c2027;transition:border-color .15s}.drop.drag{border-color:var(--accent);background:#202936}.upload-symbol{width:44px;height:44px;border-radius:12px;background:#2c3a49;color:var(--accent);display:grid;place-items:center;font-size:24px;margin-bottom:16px}.drop h2{font-size:16px;margin:0 0 8px;font-weight:650}.drop p{font-size:13px;color:var(--muted);margin:0 0 18px}.btn{border:0;border-radius:8px;padding:11px 17px;background:var(--accent);color:#101923;font-size:13px;font-weight:700;cursor:pointer}.btn:hover{background:var(--accent-hover)}input[type=file]{display:none}.meta{font-size:11px;color:#818b99;margin-top:14px}.preview{display:none;margin-top:18px}.preview-img{background-color:#2b3039;background-image:linear-gradient(45deg,#353b45 25%,transparent 25%),linear-gradient(-45deg,#353b45 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#353b45 75%),linear-gradient(-45deg,transparent 75%,#353b45 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;border-radius:10px;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}.preview-img img{max-width:100%;max-height:380px;object-fit:contain;display:block}.actions{display:flex;gap:10px;justify-content:center;margin-top:15px;flex-wrap:wrap}.btn.secondary{background:var(--surface2);color:var(--text);border:1px solid var(--line)}.status{text-align:center;color:var(--muted);font-size:12px;min-height:18px;margin-top:14px}
-footer{max-width:850px;margin:0 auto;padding:18px 22px 28px;color:#78818e;font-size:11px;display:flex;justify-content:space-between;border-top:1px solid var(--line)}footer a{color:#8993a1;text-decoration:none;margin-left:15px}
-@media(max-width:600px){header{padding:0 17px;height:58px}.logo{font-size:17px}nav{gap:12px}nav a{font-size:11px}main{padding:48px 14px 45px}.intro h1{font-size:29px}.tool{padding:13px}.drop{min-height:220px}footer{padding:17px;gap:12px;flex-wrap:wrap}}
-</style></head>
+:root {
+--purple:#6c3be8;
+--purple-dark:#5426c7;
+--ink:#17172a;
+--muted:#696a7d;
+--line:#e8e7f0;
+--paper:#fbfaff;
+--white:#fff;
+}
+
+* { box-sizing:border-box; }
+
+body {
+margin:0;
+font-family:Inter,system-ui,-apple-system,sans-serif;
+background:var(--paper);
+color:var(--ink);
+}
+
+button,input { font:inherit; }
+button { cursor:pointer; }
+a { text-decoration:none;color:inherit; }
+
+.wrap {
+width:min(1120px,calc(100% - 40px));
+margin:auto;
+}
+
+header {
+height:72px;
+background:#ffffffed;
+border-bottom:1px solid var(--line);
+position:sticky;
+top:0;
+z-index:10;
+display:flex;
+align-items:center;
+}
+
+.header-inner {
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:20px;
+}
+
+.brand {
+font-size:22px;
+font-weight:850;
+letter-spacing:-.8px;
+}
+
+.brand span { color:var(--purple); }
+
+.nav {
+display:flex;
+align-items:center;
+gap:25px;
+}
+
+.nav a {
+font-size:14px;
+font-weight:650;
+color:#5d5e70;
+}
+
+.btn {
+border:0;
+border-radius:12px;
+padding:12px 18px;
+background:var(--purple);
+color:white;
+font-weight:750;
+}
+
+.btn:hover { background:var(--purple-dark); }
+
+.btn:disabled {
+opacity:.5;
+cursor:not-allowed;
+}
+
+.btn.outline {
+background:white;
+color:var(--ink);
+border:1px solid var(--line);
+}
+
+.ad {
+height:74px;
+margin:20px auto 0;
+border:1px dashed #c9c5d9;
+border-radius:13px;
+background:#f3f0f9;
+display:flex;
+align-items:center;
+justify-content:center;
+gap:12px;
+color:#858196;
+font-size:12px;
+}
+
+.ad-tag {
+background:#e5dff2;
+padding:4px 7px;
+border-radius:5px;
+font-weight:750;
+}
+
+main { padding:56px 0 72px; }
+
+.hero {
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:42px;
+align-items:center;
+}
+
+.eyebrow {
+color:var(--purple);
+font-weight:800;
+font-size:12px;
+letter-spacing:1.4px;
+text-transform:uppercase;
+}
+
+h1 {
+font-size:clamp(38px,5.3vw,60px);
+line-height:1.07;
+letter-spacing:-2.6px;
+margin:15px 0 18px;
+}
+
+h1 span { color:var(--purple); }
+
+.lead {
+font-size:17px;
+line-height:1.65;
+color:var(--muted);
+}
+
+.upload {
+margin-top:27px;
+border:1.5px dashed #a78bfa;
+background:white;
+border-radius:18px;
+padding:27px 20px;
+text-align:center;
+}
+
+.upload.drag {
+background:#f0eaff;
+border-color:var(--purple);
+}
+
+.upload-icon {
+font-size:34px;
+color:var(--purple);
+}
+
+.upload h2 {
+font-size:17px;
+margin:12px 0 7px;
+}
+
+.upload p {
+color:var(--muted);
+font-size:14px;
+}
+
+.small {
+font-size:12px;
+color:#8a899b;
+margin-top:13px;
+}
+
+.file-input { display:none; }
+
+.preview {
+background:white;
+border:1px solid var(--line);
+border-radius:20px;
+padding:16px;
+box-shadow:0 18px 48px #3c26750d;
+min-width:0;
+}
+
+.preview-stage {
+height:clamp(240px,32vw,360px);
+border-radius:13px;
+overflow:hidden;
+display:flex;
+align-items:center;
+justify-content:center;
+background-color:#fafafa;
+background-image:
+linear-gradient(45deg,#e7e7ed 25%,transparent 25%),
+linear-gradient(-45deg,#e7e7ed 25%,transparent 25%),
+linear-gradient(45deg,transparent 75%,#e7e7ed 75%),
+linear-gradient(-45deg,transparent 75%,#e7e7ed 75%);
+background-size:20px 20px;
+background-position:0 0,0 10px,10px -10px,-10px 0;
+}
+
+.preview-stage img {
+max-width:100%;
+max-height:100%;
+object-fit:contain;
+display:none;
+}
+
+.empty {
+color:#9897a9;
+text-align:center;
+padding:20px;
+font-size:14px;
+}
+
+.preview-actions {
+display:flex;
+gap:9px;
+flex-wrap:wrap;
+margin-top:14px;
+}
+
+.preview-actions .btn {
+flex:1;
+min-width:110px;
+}
+
+.status {
+font-size:13px;
+color:var(--muted);
+margin-top:11px;
+min-height:20px;
+line-height:1.5;
+}
+
+.usage {
+font-size:12px;
+color:var(--muted);
+margin-top:8px;
+}
+
+.bg-controls {
+display:none;
+gap:8px;
+flex-wrap:wrap;
+margin-top:12px;
+}
+
+.swatch {
+width:30px;
+height:30px;
+border:2px solid white;
+box-shadow:0 0 0 1px #ccc;
+border-radius:50%;
+padding:0;
+}
+
+.section { margin:78px 0; }
+
+.section h2 {
+text-align:center;
+font-size:32px;
+margin-bottom:10px;
+}
+
+.sub {
+text-align:center;
+color:var(--muted);
+line-height:1.6;
+}
+
+.videos,.features {
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:18px;
+margin-top:30px;
+}
+
+.video-card,.feature {
+background:white;
+border:1px solid var(--line);
+border-radius:16px;
+overflow:hidden;
+}
+
+.video-thumb {
+height:175px;
+display:grid;
+place-items:center;
+background:linear-gradient(135deg,#d7e7ff,#e9dcff);
+position:relative;
+}
+
+.demo-object {
+font-size:64px;
+}
+
+.video-card h3,.video-card p {
+margin:15px 16px;
+}
+
+.video-card p,.feature p {
+font-size:13px;
+color:var(--muted);
+}
+
+.feature { padding:23px; }
+
+.feature h3 { font-size:16px; }
+
+.feature p { line-height:1.55; }
+
+.premium {
+background:#19162a;
+color:white;
+border-radius:20px;
+padding:34px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:20px;
+}
+
+.premium p { color:#c7c1d9; }
+
+.premium .btn {
+background:#f2c94c;
+color:#201a2c;
+}
+
+footer {
+border-top:1px solid var(--line);
+padding:25px 0;
+color:#858397;
+font-size:13px;
+}
+
+.footer-inner {
+display:flex;
+justify-content:space-between;
+flex-wrap:wrap;
+gap:12px;
+}
+
+@media(max-width:850px) {
+.hero { gap:25px; }
+}
+
+@media(max-width:680px) {
+header { height:64px; }
+.wrap { width:calc(100% - 28px); }
+.nav a { display:none; }
+main { padding:38px 0 50px; }
+.hero { grid-template-columns:1fr; }
+h1 { font-size:43px; }
+.videos,.features { grid-template-columns:1fr; }
+.premium { display:block;padding:25px; }
+.premium .btn { margin-top:15px; }
+.preview-stage { height:260px; }
+.ad { height:62px; }
+}
+
+</style>
+</head>
+
 <body>
-<header><div class="logo">Premiere <span>Remover</span></div><nav><a href="#tool">Background Remover</a><a href="#about">About</a></nav></header>
-<main id="tool"><section class="intro"><h1>Remove image backgrounds</h1><p>Upload an image to get a clean, transparent background.</p></section>
-<section class="tool"><div class="drop" id="drop"><div class="upload-symbol">↑</div><h2>Drop your image here</h2><p>or choose a file from your device</p><label class="btn" for="file">Choose image</label><input id="file" type="file" accept="image/png,image/jpeg,image/webp"><div class="meta">PNG, JPG, WEBP · Up to 10 MB</div></div>
-<div class="preview" id="preview"><div class="preview-img"><img id="img" alt="Uploaded image preview"></div><div class="actions"><button class="btn" id="remove">Remove background</button><label class="btn secondary" for="file">Change image</label></div></div>
-<div class="status" id="status">Your image stays in this preview until you choose another file.</div></section></main>
-<footer id="about"><span>© 2026 Premiere Remover</span><span><a href="#">Privacy</a><a href="#">Terms</a></span></footer>
+
+<header>
+<div class="wrap header-inner">
+<a class="brand" href="#">Premiere <span>Remover</span></a>
+
+<nav class="nav">
+<a href="#tool">Tool</a>
+<a href="#how">How it works</a>
+<a href="#premium">Premium</a>
+<button class="btn" onclick="document.querySelector('#tool').scrollIntoView({behavior:'smooth'})">Try it free</button>
+</nav>
+</div>
+</header>
+
+<div class="wrap">
+<div class="ad">
+<span class="ad-tag">AD</span>
+<span>Advertisement space · Responsive banner placement</span>
+</div>
+</div>
+
+<main class="wrap">
+
+<section class="hero" id="tool">
+
+<div>
+<div class="eyebrow">AI image tool · Simple & fast</div>
+
+<h1>
+Remove backgrounds.<br>
+<span>Keep the magic.</span>
+</h1>
+
+<p class="lead">
+Upload an image and get a clean transparent background in seconds.
+Perfect for products, portraits, and creative projects.
+</p>
+
+<div class="upload" id="dropZone">
+
+<div class="upload-icon">⇧</div>
+
+<h2>Upload an image to get started</h2>
+
+<p>Drag and drop your image here, or choose a file</p>
+
+<input
+class="file-input"
+id="fileInput"
+type="file"
+accept="image/png,image/jpeg,image/webp"
+>
+
+<button class="btn" id="chooseBtn">Choose image</button>
+
+<div class="small">JPG, PNG or WEBP · Max 10 MB</div>
+
+</div>
+</div>
+
+<div class="preview">
+
+<div class="preview-stage" id="previewStage">
+
+<div class="empty" id="emptyState">
+Your image preview will appear here
+</div>
+
+<img id="imagePreview" alt="Image preview">
+
+</div>
+
+<div class="preview-actions">
+
+<button class="btn" id="removeBtn" disabled>
+Remove background
+</button>
+
+<button class="btn outline" id="backgroundBtn" disabled>
+Add background
+</button>
+
+<button class="btn" id="downloadBtn" disabled>
+Download PNG
+</button>
+
+</div>
+
+<div class="bg-controls" id="bgControls">
+
+<button class="swatch" style="background:#fff" data-bg="#ffffff"></button>
+<button class="swatch" style="background:#dcecff" data-bg="#dcecff"></button>
+<button class="swatch" style="background:#f5d9e9" data-bg="#f5d9e9"></button>
+<button class="swatch" style="background:#252535" data-bg="#252535"></button>
+<button class="swatch" style="background:#d7f0df" data-bg="#d7f0df"></button>
+
+</div>
+
+<div class="status" id="status">
+Choose an image to get started.
+</div>
+
+<div class="usage" id="usage">
+Loading free usage...
+</div>
+
+</div>
+</section>
+
+<section class="section" id="how">
+
+<h2>See it in action</h2>
+
+<p class="sub">
+Create clean cutouts for products, portraits and creative designs.
+</p>
+
+<div class="videos">
+
+<div class="video-card">
+<div class="video-thumb"><div class="demo-object">👟</div></div>
+<h3>Product photography</h3>
+<p>Clean cutouts for shops and listings.</p>
+</div>
+
+<div class="video-card">
+<div class="video-thumb"><div class="demo-object">🐈</div></div>
+<h3>Portraits & pets</h3>
+<p>Make your subject stand out.</p>
+</div>
+
+<div class="video-card">
+<div class="video-thumb"><div class="demo-object">🎒</div></div>
+<h3>Creative designs</h3>
+<p>Place cutouts on a new background.</p>
+</div>
+
+</div>
+</section>
+
+<section class="section">
+
+<h2>Made for a smooth workflow</h2>
+
+<p class="sub">
+A simple tool that keeps the important things easy to find.
+</p>
+
+<div class="features">
+
+<div class="feature">
+<h3>✦ Fast & simple</h3>
+<p>Upload, preview and download with a clear workflow.</p>
+</div>
+
+<div class="feature">
+<h3>▧ Flexible backgrounds</h3>
+<p>Start with a transparent cutout, then choose a color.</p>
+</div>
+
+<div class="feature">
+<h3>♛ HD with Premium</h3>
+<p>Higher usage limits and an ad-free experience.</p>
+</div>
+
+</div>
+</section>
+
+<section class="section premium" id="premium">
+
+<div>
+<h2>Need more? Go Premium.</h2>
+<p>Get HD downloads, higher usage limits and an ad-free experience.</p>
+</div>
+
+<button class="btn" id="premiumBtn">Explore Premium</button>
+
+</section>
+
+</main>
+
+<footer>
+<div class="wrap footer-inner">
+<span>© 2026 Premiere Remover</span>
+<span>Privacy · Terms · Contact</span>
+</div>
+</footer>
+
 <script>
-// Set this to your deployed backend URL, e.g. https://your-space.hf.space
-const API_BASE = "https://premiere-remover.onrender.com";
-const FREE_DAILY_LIMIT = 5;
 
-const file=document.getElementById('file'),
-drop=document.getElementById('drop'),
-preview=document.getElementById('preview'),
-img=document.getElementById('img'),
-status=document.getElementById('status'),
-removeBtn=document.getElementById('remove');
+// API address: same Render server hosting this website.
+const API_BASE = window.location.origin;
 
-let selectedFile=null, resultUrl=null;
-const clientIdKey="premiere-remover-client-id";
-let clientId=localStorage.getItem(clientIdKey);
-if(!clientId){
-  clientId=(crypto.randomUUID?crypto.randomUUID():("user-"+Date.now()+"-"+Math.random().toString(36).slice(2)));
-  localStorage.setItem(clientIdKey,clientId);
-}
+const fileInput = document.getElementById("fileInput");
+const chooseBtn = document.getElementById("chooseBtn");
+const dropZone = document.getElementById("dropZone");
+const preview = document.getElementById("imagePreview");
+const empty = document.getElementById("emptyState");
+const status = document.getElementById("status");
+const usage = document.getElementById("usage");
+const removeBtn = document.getElementById("removeBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const backgroundBtn = document.getElementById("backgroundBtn");
+const bgControls = document.getElementById("bgControls");
+const previewStage = document.getElementById("previewStage");
 
-function setStatus(message){status.textContent=message;}
-function resetResult(){
-  if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}
-}
-function load(f){
-  if(!f||!f.type.match(/^image\/(png|jpeg|webp)$/)){
-    setStatus('Please choose a PNG, JPG, or WEBP image.');return;
-  }
-  if(f.size>10*1024*1024){setStatus('Image must be 10 MB or smaller.');return;}
-  selectedFile=f;resetResult();removeBtn.onclick=null;img.src=URL.createObjectURL(f);
-  drop.style.display='none';preview.style.display='block';
-  removeBtn.textContent='Remove background';removeBtn.disabled=false;
-  setStatus('Image ready. Press Remove background to process it.');
-}
-file.addEventListener('change',()=>load(file.files[0]));
-drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag')});
-drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');load(e.dataTransfer.files[0])});
+let currentFile = null;
+let originalUrl = null;
+let resultUrl = null;
+let resultBlob = null;
+let selectedBackground = "transparent";
+let clientId = null;
 
-removeBtn.addEventListener('click',async()=>{
-  if(!selectedFile)return;
-  if(!API_BASE||API_BASE.includes('YOUR-HUGGINGFACE-SPACE')){
-    setStatus('Backend URL is not configured yet. Set API_BASE in this HTML to your deployed Hugging Face Space URL.');
-    return;
-  }
-  removeBtn.disabled=true;removeBtn.textContent='Processing…';
-  setStatus('Uploading image and removing background. This may take a little while on a free server.');
-  try{
-    const form=new FormData();form.append('file',selectedFile);
-    const response=await fetch(API_BASE.replace(/\/$/,'')+'/remove',{
-      method:'POST',headers:{'X-Client-ID':clientId},body:form
-    });
-    if(response.status===429){
-      const data=await response.json();
-      setStatus(data.message||`Daily free limit reached (${FREE_DAILY_LIMIT} removals/day). Please try again tomorrow.`);
-      return;
+const MAX_SIZE = 10 * 1024 * 1024;
+
+// Create a persistent browser ID for the daily free limit.
+try {
+    clientId = localStorage.getItem("premiere_remover_client");
+
+    if (!clientId) {
+        clientId = (
+            crypto.randomUUID ?
+            crypto.randomUUID() :
+            "client-" + Date.now() + "-" + Math.random()
+        );
+
+        localStorage.setItem("premiere_remover_client", clientId);
     }
-    if(!response.ok){
-      let message='Background removal failed. Please try again.';
-      try{const data=await response.json();if(data.detail)message=data.detail;}catch(e){}
-      setStatus(message);return;
-    }
-    const blob=await response.blob();resetResult();resultUrl=URL.createObjectURL(blob);
-    img.src=resultUrl;removeBtn.textContent='Download PNG';removeBtn.disabled=false;
-    removeBtn.onclick=()=>{
-      const a=document.createElement('a');a.href=resultUrl;a.download='premiere-remover.png';a.click();
+} catch (error) {
+    clientId = "client-" + Date.now() + "-" + Math.random();
+}
+
+function setStatus(message) {
+    status.textContent = message;
+}
+
+function setBusy(busy) {
+    removeBtn.disabled = busy || !currentFile;
+    chooseBtn.disabled = busy;
+    fileInput.disabled = busy;
+
+    removeBtn.textContent = busy ?
+        "Removing background..." :
+        "Remove background";
+}
+
+function showPreview(url) {
+    preview.onload = () => {
+        preview.style.display = "block";
+        empty.style.display = "none";
     };
-    setStatus('Background removed! Your transparent PNG is ready to download.');
-  }catch(e){
-    setStatus('Could not reach the AI server. It may be starting up—wait a minute and try again.');
-  }finally{
-    if(removeBtn.textContent==='Processing…'){removeBtn.textContent='Remove background';removeBtn.disabled=false;}
-  }
+
+    preview.onerror = () => {
+        preview.style.display = "none";
+        empty.style.display = "block";
+        setStatus("Could not display this image.");
+    };
+
+    preview.src = url;
+}
+
+async function updateUsage() {
+    try {
+        const response = await fetch(API_BASE + "/usage", {
+            method: "GET",
+            headers: {
+                "X-Client-ID": clientId
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Usage check failed.");
+        }
+
+        const data = await response.json();
+
+        usage.textContent =
+            `${data.remaining} of ${data.limit} free removals remaining today.`;
+
+        if (data.remaining <= 0) {
+            removeBtn.disabled = true;
+        } else if (currentFile) {
+            removeBtn.disabled = false;
+        }
+
+    } catch (error) {
+        usage.textContent = "Could not check free usage.";
+    }
+}
+
+chooseBtn.addEventListener("click", () => {
+    fileInput.click();
 });
-</script></body></html>
+
+fileInput.addEventListener("change", event => {
+    handleFile(event.target.files[0]);
+});
+
+["dragenter", "dragover"].forEach(eventName => {
+    dropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropZone.classList.add("drag");
+    });
+});
+
+["dragleave", "drop"].forEach(eventName => {
+    dropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropZone.classList.remove("drag");
+    });
+});
+
+dropZone.addEventListener("drop", event => {
+    handleFile(event.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+
+    if (!file) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        setStatus("Please choose a PNG, JPG or WEBP image.");
+        return;
+    }
+
+    if (file.size > MAX_SIZE) {
+        setStatus("Image is larger than 10 MB.");
+        return;
+    }
+
+    currentFile = file;
+
+    if (originalUrl) URL.revokeObjectURL(originalUrl);
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+
+    originalUrl = URL.createObjectURL(file);
+    resultUrl = null;
+    resultBlob = null;
+
+    selectedBackground = "transparent";
+
+    showPreview(originalUrl);
+
+    previewStage.style.backgroundColor = "#fafafa";
+    previewStage.style.backgroundImage = "";
+
+    downloadBtn.disabled = true;
+    backgroundBtn.disabled = true;
+    removeBtn.disabled = false;
+
+    bgControls.style.display = "none";
+
+    setStatus("Image loaded. Ready to remove the background.");
+
+    updateUsage();
+}
+
+// Call the real AI backend.
+removeBtn.addEventListener("click", async () => {
+
+    if (!currentFile) {
+        setStatus("Please choose an image first.");
+        return;
+    }
+
+    setBusy(true);
+
+    setStatus("Uploading image to AI server...");
+
+    try {
+
+        const formData = new FormData();
+
+        formData.append("file", currentFile);
+
+        setStatus("AI is removing your background. Please wait...");
+
+        const response = await fetch(API_BASE + "/remove", {
+            method: "POST",
+
+            headers: {
+                "X-Client-ID": clientId
+            },
+
+            body: formData
+        });
+
+        if (!response.ok) {
+
+            let message = "Background removal failed.";
+
+            try {
+                const errorData = await response.json();
+
+                if (typeof errorData.detail === "string") {
+                    message = errorData.detail;
+                } else if (errorData.detail?.message) {
+                    message = errorData.detail.message;
+                }
+
+            } catch (error) {
+                message = "Server error. Please try again.";
+            }
+
+            throw new Error(message);
+        }
+
+        const blob = await response.blob();
+
+        if (!blob.type.includes("image")) {
+            throw new Error("The AI server returned an invalid image.");
+        }
+
+        resultBlob = blob;
+
+        if (resultUrl) URL.revokeObjectURL(resultUrl);
+
+        resultUrl = URL.createObjectURL(resultBlob);
+
+        showPreview(resultUrl);
+
+        previewStage.style.backgroundImage = "";
+
+        previewStage.style.backgroundColor =
+            selectedBackground === "transparent" ?
+            "#fafafa" :
+            selectedBackground;
+
+        downloadBtn.disabled = false;
+        backgroundBtn.disabled = false;
+
+        setStatus("Success! Your background has been removed.");
+
+        await updateUsage();
+
+    } catch (error) {
+
+        setStatus(error.message || "Could not reach the AI server. Please try again.");
+
+    } finally {
+
+        setBusy(false);
+        await updateUsage();
+
+    }
+
+});
+
+// Background color selector.
+backgroundBtn.addEventListener("click", () => {
+
+    if (!resultBlob) {
+        setStatus("Remove the background first.");
+        return;
+    }
+
+    bgControls.style.display =
+        bgControls.style.display === "flex" ? "none" : "flex";
+
+});
+
+bgControls.querySelectorAll("[data-bg]").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        selectedBackground = button.dataset.bg;
+
+        previewStage.style.backgroundImage = "none";
+        previewStage.style.backgroundColor = selectedBackground;
+
+        setStatus("Preview background color changed.");
+
+    });
+
+});
+
+// Download the actual transparent PNG or composite with selected color.
+downloadBtn.addEventListener("click", async () => {
+
+    if (!resultBlob) {
+        setStatus("Remove the background before downloading.");
+        return;
+    }
+
+    try {
+
+        let downloadBlob = resultBlob;
+
+        if (selectedBackground !== "transparent") {
+
+            const image = new Image();
+            const temporaryUrl = URL.createObjectURL(resultBlob);
+
+            try {
+
+                await new Promise((resolve, reject) => {
+                    image.onload = resolve;
+                    image.onerror = reject;
+                    image.src = temporaryUrl;
+                });
+
+                const canvas = document.createElement("canvas");
+
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+
+                const context = canvas.getContext("2d");
+
+                context.fillStyle = selectedBackground;
+                context.fillRect(0, 0, canvas.width, canvas.height);
+
+                context.drawImage(image, 0, 0);
+
+                downloadBlob = await new Promise(resolve => {
+                    canvas.toBlob(resolve, "image/png");
+                });
+
+                if (!downloadBlob) {
+                    throw new Error("Could not create the image.");
+                }
+
+            } finally {
+                URL.revokeObjectURL(temporaryUrl);
+            }
+        }
+
+        const url = URL.createObjectURL(downloadBlob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "premiere-remover.png";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        setStatus("Your PNG image has been downloaded.");
+
+    } catch (error) {
+
+        setStatus("Download failed: " + error.message);
+
+    }
+
+});
+
+document.getElementById("premiumBtn").addEventListener("click", () => {
+    alert("Premium subscriptions are coming soon.");
+});
+
+// Initial usage check.
+updateUsage();
+
+</script>
+
+</body>
+</html>
