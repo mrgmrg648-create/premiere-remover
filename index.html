@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Premiere Remover</title>
+<style>
+:root{--bg:#171a20;--surface:#20242c;--surface2:#252a33;--text:#e9edf3;--muted:#9ba5b3;--line:#343b47;--accent:#5e9bd3;--accent-hover:#78b0e5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+header{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:#191c22}
+.logo{font-size:19px;font-weight:750;letter-spacing:-.4px}.logo span{color:var(--accent)}nav{display:flex;gap:22px;align-items:center}nav a{font-size:13px;color:var(--muted);text-decoration:none}nav a:hover{color:var(--text)}
+main{max-width:850px;margin:0 auto;padding:72px 22px 60px}.intro{text-align:center;margin-bottom:34px}.intro h1{font-size:34px;letter-spacing:-1px;margin:0 0 12px;font-weight:720}.intro p{font-size:15px;color:var(--muted);margin:0}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:22px}.drop{min-height:245px;border:1px dashed #4b5666;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:#1c2027;transition:border-color .15s}.drop.drag{border-color:var(--accent);background:#202936}.upload-symbol{width:44px;height:44px;border-radius:12px;background:#2c3a49;color:var(--accent);display:grid;place-items:center;font-size:24px;margin-bottom:16px}.drop h2{font-size:16px;margin:0 0 8px;font-weight:650}.drop p{font-size:13px;color:var(--muted);margin:0 0 18px}.btn{border:0;border-radius:8px;padding:11px 17px;background:var(--accent);color:#101923;font-size:13px;font-weight:700;cursor:pointer}.btn:hover{background:var(--accent-hover)}input[type=file]{display:none}.meta{font-size:11px;color:#818b99;margin-top:14px}.preview{display:none;margin-top:18px}.preview-img{background-color:#2b3039;background-image:linear-gradient(45deg,#353b45 25%,transparent 25%),linear-gradient(-45deg,#353b45 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#353b45 75%),linear-gradient(-45deg,transparent 75%,#353b45 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;border-radius:10px;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}.preview-img img{max-width:100%;max-height:380px;object-fit:contain;display:block}.actions{display:flex;gap:10px;justify-content:center;margin-top:15px;flex-wrap:wrap}.btn.secondary{background:var(--surface2);color:var(--text);border:1px solid var(--line)}.status{text-align:center;color:var(--muted);font-size:12px;min-height:18px;margin-top:14px}
+footer{max-width:850px;margin:0 auto;padding:18px 22px 28px;color:#78818e;font-size:11px;display:flex;justify-content:space-between;border-top:1px solid var(--line)}footer a{color:#8993a1;text-decoration:none;margin-left:15px}
+@media(max-width:600px){header{padding:0 17px;height:58px}.logo{font-size:17px}nav{gap:12px}nav a{font-size:11px}main{padding:48px 14px 45px}.intro h1{font-size:29px}.tool{padding:13px}.drop{min-height:220px}footer{padding:17px;gap:12px;flex-wrap:wrap}}
+</style></head>
+<body>
+<header><div class="logo">Premiere <span>Remover</span></div><nav><a href="#tool">Background Remover</a><a href="#about">About</a></nav></header>
+<main id="tool"><section class="intro"><h1>Remove image backgrounds</h1><p>Upload an image to get a clean, transparent background.</p></section>
+<section class="tool"><div class="drop" id="drop"><div class="upload-symbol">↑</div><h2>Drop your image here</h2><p>or choose a file from your device</p><label class="btn" for="file">Choose image</label><input id="file" type="file" accept="image/png,image/jpeg,image/webp"><div class="meta">PNG, JPG, WEBP · Up to 10 MB</div></div>
+<div class="preview" id="preview"><div class="preview-img"><img id="img" alt="Uploaded image preview"></div><div class="actions"><button class="btn" id="remove">Remove background</button><label class="btn secondary" for="file">Change image</label></div></div>
+<div class="status" id="status">Your image stays in this preview until you choose another file.</div></section></main>
+<footer id="about"><span>© 2026 Premiere Remover</span><span><a href="#">Privacy</a><a href="#">Terms</a></span></footer>
+<script>
+// Set this to your deployed backend URL, e.g. https://your-space.hf.space
+const API_BASE = "https://YOUR-HUGGINGFACE-SPACE.hf.space";
+const FREE_DAILY_LIMIT = 5;
+
+const file=document.getElementById('file'),
+drop=document.getElementById('drop'),
+preview=document.getElementById('preview'),
+img=document.getElementById('img'),
+status=document.getElementById('status'),
+removeBtn=document.getElementById('remove');
+
+let selectedFile=null, resultUrl=null;
+const clientIdKey="premiere-remover-client-id";
+let clientId=localStorage.getItem(clientIdKey);
+if(!clientId){
+  clientId=(crypto.randomUUID?crypto.randomUUID():("user-"+Date.now()+"-"+Math.random().toString(36).slice(2)));
+  localStorage.setItem(clientIdKey,clientId);
+}
+
+function setStatus(message){status.textContent=message;}
+function resetResult(){
+  if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}
+}
+function load(f){
+  if(!f||!f.type.match(/^image\/(png|jpeg|webp)$/)){
+    setStatus('Please choose a PNG, JPG, or WEBP image.');return;
+  }
+  if(f.size>10*1024*1024){setStatus('Image must be 10 MB or smaller.');return;}
+  selectedFile=f;resetResult();removeBtn.onclick=null;img.src=URL.createObjectURL(f);
+  drop.style.display='none';preview.style.display='block';
+  removeBtn.textContent='Remove background';removeBtn.disabled=false;
+  setStatus('Image ready. Press Remove background to process it.');
+}
+file.addEventListener('change',()=>load(file.files[0]));
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');load(e.dataTransfer.files[0])});
+
+removeBtn.addEventListener('click',async()=>{
+  if(!selectedFile)return;
+  if(!API_BASE||API_BASE.includes('YOUR-HUGGINGFACE-SPACE')){
+    setStatus('Backend URL is not configured yet. Set API_BASE in this HTML to your deployed Hugging Face Space URL.');
+    return;
+  }
+  removeBtn.disabled=true;removeBtn.textContent='Processing…';
+  setStatus('Uploading image and removing background. This may take a little while on a free server.');
+  try{
+    const form=new FormData();form.append('file',selectedFile);
+    const response=await fetch(API_BASE.replace(/\/$/,'')+'/remove',{
+      method:'POST',headers:{'X-Client-ID':clientId},body:form
+    });
+    if(response.status===429){
+      const data=await response.json();
+      setStatus(data.message||`Daily free limit reached (${FREE_DAILY_LIMIT} removals/day). Please try again tomorrow.`);
+      return;
+    }
+    if(!response.ok){
+      let message='Background removal failed. Please try again.';
+      try{const data=await response.json();if(data.detail)message=data.detail;}catch(e){}
+      setStatus(message);return;
+    }
+    const blob=await response.blob();resetResult();resultUrl=URL.createObjectURL(blob);
+    img.src=resultUrl;removeBtn.textContent='Download PNG';removeBtn.disabled=false;
+    removeBtn.onclick=()=>{
+      const a=document.createElement('a');a.href=resultUrl;a.download='premiere-remover.png';a.click();
+    };
+    setStatus('Background removed! Your transparent PNG is ready to download.');
+  }catch(e){
+    setStatus('Could not reach the AI server. It may be starting up—wait a minute and try again.');
+  }finally{
+    if(removeBtn.textContent==='Processing…'){removeBtn.textContent='Remove background';removeBtn.disabled=false;}
+  }
+});
+</script></body></html>
