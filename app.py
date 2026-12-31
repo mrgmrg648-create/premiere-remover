@@ -6,7 +6,7 @@ from io import BytesIO
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import Response, FileResponse
 from PIL import Image
 from rembg import remove, new_session
 
