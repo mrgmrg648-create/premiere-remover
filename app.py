@@ -6,21 +6,18 @@ import threading
 from datetime import datetime, timezone
 from io import BytesIO
 
-os.environ["OMP_NUM_THREADS"] = "1"
-os.environ["OPENBLAS_NUM_THREADS"] = "1"
-
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, FileResponse
 from PIL import Image, ImageOps
-from rembg import remove, new_session
+from starlette.concurrency import run_in_threadpool
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(APP_DIR, "usage.sqlite3")
 
 DAILY_LIMIT = int(os.getenv("DAILY_LIMIT", "5"))
 MAX_BYTES = 10 * 1024 * 1024
-MAX_PIXELS = 20_000_000
+MAX_PIXELS = 12_000_000
 MAX_DIMENSION = 1024
 
 ALLOWED_TYPES = {
@@ -41,15 +38,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# AI is NOT loaded when the website starts.
 _session = None
-processing_lock = threading.Lock()
+_model_lock = threading.Lock()
+_processing_lock = threading.Lock()
 
 
 def get_session():
     global _session
 
     if _session is None:
-        _session = new_session("u2netp")
+        with _model_lock:
+            if _session is None:
+                print("Loading lightweight AI model...")
+
+                from rembg import new_session
+
+                _session = new_session("u2netp")
+
+                print("AI model loaded successfully.")
 
     return _session
 
@@ -115,37 +122,11 @@ def usage(x_client_id: str = Header(default="")):
     }
 
 
-@app.post("/remove")
-async def remove_background(
-    file: UploadFile = File(...),
-    x_client_id: str = Header(default="")
-):
-    client_hash = valid_client_id(x_client_id)
-
-    if file.content_type not in ALLOWED_TYPES:
-        raise HTTPException(
-            status_code=415,
-            detail="Please upload a PNG, JPG, or WEBP image."
-        )
-
-    data = await file.read(MAX_BYTES + 1)
-
-    if not data:
-        raise HTTPException(
-            status_code=400,
-            detail="The uploaded image is empty."
-        )
-
-    if len(data) > MAX_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail="Image must be 10 MB or smaller."
-        )
-
+def process_image(data, client_hash):
     day = today_utc()
 
-    # Only process one image at a time to reduce RAM usage.
-    with processing_lock:
+    # Prevent multiple AI jobs from consuming RAM simultaneously.
+    with _processing_lock:
 
         count = get_count(client_hash, day)
 
@@ -161,45 +142,53 @@ async def remove_background(
             )
 
         try:
+            # Verify image before decoding it.
+            with Image.open(BytesIO(data)) as check:
+                check.verify()
+
+            # Open and resize image to reduce AI memory use.
             with Image.open(BytesIO(data)) as image:
 
-                width, height = image.size
-
-                if width * height > MAX_PIXELS:
+                if image.width * image.height > MAX_PIXELS:
                     raise HTTPException(
                         status_code=413,
-                        detail="Image resolution is too large."
+                        detail="Image resolution is too large. "
+                               "Please upload a smaller image."
                     )
 
                 image = ImageOps.exif_transpose(image)
-                image = image.convert("RGBA")
+                image = image.convert("RGB")
 
                 image.thumbnail(
                     (MAX_DIMENSION, MAX_DIMENSION),
                     Image.Resampling.LANCZOS
                 )
 
-                # Prepare a smaller image for AI processing.
-                input_buffer = BytesIO()
-                image.save(input_buffer, format="PNG")
-                input_data = input_buffer.getvalue()
+                buffer = BytesIO()
+                image.save(buffer, format="JPEG", quality=90)
 
-                image.close()
-                input_buffer.close()
+                small_data = buffer.getvalue()
+                buffer.close()
 
-            # Load the smaller AI model only when needed.
+            print("Starting background removal...")
+
+            # Import AI only when actually processing an image.
+            from rembg import remove
+
             output = remove(
-                input_data,
+                small_data,
                 session=get_session()
             )
 
-            del input_data
+            del small_data
+
+            print("Background removal successful.")
 
         except HTTPException:
             raise
 
         except Exception as error:
-            print("IMAGE PROCESSING ERROR:", repr(error))
+            print("PROCESSING ERROR:", repr(error))
 
             raise HTTPException(
                 status_code=422,
@@ -236,6 +225,42 @@ async def remove_background(
                 "DO UPDATE SET count=count+1",
                 (client_hash, day)
             )
+
+        return output
+
+
+@app.post("/remove")
+async def remove_background(
+    file: UploadFile = File(...),
+    x_client_id: str = Header(default="")
+):
+    client_hash = valid_client_id(x_client_id)
+
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail="Please upload a PNG, JPG, or WEBP image."
+        )
+
+    data = await file.read(MAX_BYTES + 1)
+
+    if not data:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded image is empty."
+        )
+
+    if len(data) > MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Image must be 10 MB or smaller."
+        )
+
+    output = await run_in_threadpool(
+        process_image,
+        data,
+        client_hash
+    )
 
     return Response(
         content=output,
