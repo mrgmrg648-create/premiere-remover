@@ -66,7 +66,7 @@ def get_count(client_hash: str, day: str) -> int:
 
 @app.get("/")
 def home():
-    return {"service": "Premiere Remover API", "status": "online", "daily_free_limit": DAILY_LIMIT}
+    return FileResponse(os.path.join(APP_DIR, "index.html"))
 
 @app.get("/usage")
 def usage(x_client_id: str = Header(default="")):
